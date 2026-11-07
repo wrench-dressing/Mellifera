@@ -5,6 +5,7 @@ import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.ivy.commands.Commands;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.subsystems.drivetrain.Drivetrain;
@@ -25,6 +26,8 @@ public abstract class RobotOpMode extends LinearOpMode {
     public IMU imu;
     public Shooter shooter;
     public FlowerTickler tickler;
+
+    public VoltageSensor controlHubVoltage;
 
     private double _deltaTime = 0;
     private final ElapsedTime deltaTimeTimer = new ElapsedTime();
@@ -87,6 +90,11 @@ public abstract class RobotOpMode extends LinearOpMode {
         intake = new Intake(this);
         shooter = new Shooter(this);
         tickler = new FlowerTickler(this);
+        controlHubVoltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
+
+        Scheduler.schedule(Commands.infinite(() -> {
+            telemetry.addData("Control hub voltage", controlHubVoltage.getVoltage());
+        }));
 
         controller = new CommandController(gamepad1);
 
