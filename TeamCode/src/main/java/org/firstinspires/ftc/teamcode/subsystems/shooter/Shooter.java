@@ -57,10 +57,8 @@ public class Shooter {
                     kickwheel.setPower(KICKWHEEL_POWER);
                     setHood(ShooterTables.hood.get(distance.getAsDouble()));
                 })
-                .with(intake.run())
-                .then(Commands.instant(() -> {
-                    kickwheel.setPower(0);
-                }))
+                .setEnd((endCondition) -> kickwheel.setPower(0))
+                .raceWith(intake.run())
                 .requiring(this);
     }
 
@@ -68,9 +66,7 @@ public class Shooter {
     private Command idle(BooleanSupplier opModeActive) {
         return Command.build()
                 .setExecute(() -> {
-                    if (opModeActive.getAsBoolean()) {
-                        shooter.setPower(SHOOTER_IDLE_POWER);
-                    }
+                    if (opModeActive.getAsBoolean()) shooter.setPower(SHOOTER_IDLE_POWER);
                 })
                 .requiring(this)
                 .setInterruptedBehavior(InterruptedBehavior.SUSPEND);

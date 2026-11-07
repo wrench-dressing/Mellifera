@@ -18,24 +18,15 @@ public class Intake {
     public Command run() {
         return Command.build()
                 .setExecute(() -> intakeMotor.setPower(INTAKE_MOTOR_POWER))
-                .then(stop())
+                .setEnd(endCondition -> intakeMotor.setPower(0))
                 .requiring(this);
     }
 
     /// Run the intake in reverse
     public Command outtake() {
         return Command.build()
-                .setExecute(() -> {
-                    intakeMotor.setPower(-INTAKE_MOTOR_POWER);
-                })
-                .then(stop())
-                .requiring(this);
-    }
-
-    /// Stop the intake
-    public Command stop() {
-        return Command.build()
-                .setExecute(() -> intakeMotor.setPower(0))
+                .setExecute(() -> intakeMotor.setPower(-INTAKE_MOTOR_POWER))
+                .setEnd(endCondition -> intakeMotor.setPower(0))
                 .requiring(this);
     }
 }
