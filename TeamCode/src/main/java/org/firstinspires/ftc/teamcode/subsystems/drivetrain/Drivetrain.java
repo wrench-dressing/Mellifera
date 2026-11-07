@@ -10,11 +10,11 @@ import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.ivy.pedro.PedroCommands;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Vector2D;
+import com.pedropathing.math.Velocity;
 import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
-import org.firstinspires.ftc.teamcode.utils.Cell;
 import org.firstinspires.ftc.teamcode.utils.ShortestAngle;
 
 import java.util.Optional;
@@ -45,6 +45,10 @@ public class Drivetrain {
         follower.setPose(pose);
     }
 
+    public Velocity velocity() {
+        return follower.velocity();
+    }
+
     public CommandBuilder follow(Path path) {
         return PedroCommands.follow(follower, path);
     }
@@ -57,23 +61,14 @@ public class Drivetrain {
         });
     }
 
-    /// Gets the angle needed to turn by to point to a cell
-    public double turnAngleToCell(Cell cell) {
-        Pose currentPose = pose();
-        Vector2D cellPosition = cell.cellPosition();
-        Vector2D robotPosition = currentPose.toVector2D();
-        double requiredAngle = cellPosition.minus(robotPosition).theta();
-        double currentAngle = currentPose.heading();
-        return ShortestAngle.betweenRadians(currentAngle, requiredAngle);
-    }
-
-    private static final double AUTOTARGET_GAIN = 1.5;
+    private static final double AUTOTARGET_GAIN = 0.5;
 
     /// Drive
-    public Command drive(DoubleSupplier forward, DoubleSupplier strafe, DoubleSupplier turn, Supplier<Optional<Cell>> whatToAutotargetTo) {
+    public Command drive(DoubleSupplier forward, DoubleSupplier strafe, DoubleSupplier turn, Supplier<Optional<Double>> turnToAngle) {
         return Commands.infinite(() -> {
-            Optional<Cell> cell = whatToAutotargetTo.get();
-            double turnPower = cell.map(c -> turnAngleToCell(c) * AUTOTARGET_GAIN).orElseGet(turn::getAsDouble);
+            double turnPower = turnToAngle.get()
+                    .map(c -> ShortestAngle.betweenRadians(follower.pose().heading(), c) * AUTOTARGET_GAIN)
+                    .orElseGet(turn::getAsDouble);
 
             ManualDrive.driveOrHold(
                     follower,

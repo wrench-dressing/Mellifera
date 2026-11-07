@@ -26,16 +26,20 @@ public class Vision {
     }
 
     /// Contains extra information about the cell from the vision system
-    /// Note: measurements are in inches! Converted from limelight's meters for consistency with pedro.
+    /// Note: measurements are in inches/radians! Converted from limelight's meters/degrees for consistency with pedro.
     public static class SeenCell {
         public final Cell cell;
         public final double height;
         public final double distance;
+        public final double tx;
+        public final double latencySeconds;
 
-        private SeenCell(Cell _cell, double _height, double _distance) {
+        private SeenCell(Cell _cell, double _height, double _distance, double _tx, double _latencySeconds) {
             cell = _cell;
             height = _height;
             distance = _distance;
+            tx = _tx;
+            latencySeconds = _latencySeconds;
         }
 
         /// Whether this cell was detected as being "down" (or falling). So anything under basically up.
@@ -50,11 +54,11 @@ public class Vision {
                 tippedString = " - TIPPED";
             }
 
-            return cell + "(height: " + round2(height) + tippedString + " | " + round2(distance) + "m)";
+            return cell + "(height: " + round2(height) + "m" + tippedString + " | " + round2(distance) + "m | " + round2(tx) + ")";
         }
 
         /// Attempts to extract from a Limelight fiducial result. If none matches, it will return empty
-        private static Optional<SeenCell> fromFiducial(LLResultTypes.FiducialResult fiducialResult) {
+        private static Optional<SeenCell> fromFiducial(LLResultTypes.FiducialResult fiducialResult, double latencySeconds) {
             Cell cell = Cell.fromFiducialId(fiducialResult.getFiducialId());
             if (cell == null) return Optional.empty();
 
@@ -63,7 +67,9 @@ public class Vision {
                     new SeenCell(
                             cell,
                             metersToInches(-relativeCellPose.y),
-                            metersToInches(relativeCellPose.z)
+                            metersToInches(relativeCellPose.z),
+                            Math.toRadians(fiducialResult.getTargetXDegrees()),
+                            latencySeconds
                     )
             );
         }
@@ -83,7 +89,7 @@ public class Vision {
         LLResult result = limelight.getLatestResult();
         return result.getFiducialResults()
                 .stream()
-                .map(SeenCell::fromFiducial)
+                .map(r -> SeenCell.fromFiducial(r, result.getTargetingLatency() / 1000))
                 .distinct()
                 .filter(Optional::isPresent)
                 .map(Optional::get)

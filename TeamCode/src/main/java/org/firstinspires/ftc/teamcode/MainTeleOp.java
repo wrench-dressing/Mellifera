@@ -22,7 +22,7 @@ public class MainTeleOp extends RobotOpMode {
         controller.west.whileTrue(
                 shooter.shoot(
                         intake,
-                        () -> distanceFromTargetCell().distance
+                        () -> distanceFromTargetCell().value
                 )
         );
 
@@ -47,7 +47,7 @@ public class MainTeleOp extends RobotOpMode {
                         () -> -gamepad1.left_stick_y,
                         () -> -gamepad1.left_stick_x,
                         () -> -gamepad1.right_stick_x,
-                        () -> gamepad1.x ? Optional.of(getTargetCell()) : Optional.empty()
+                        () -> gamepad1.x ? Optional.of(turnAngleToTargetCell().value) : Optional.empty()
                 )
         );
     }
