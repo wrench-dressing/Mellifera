@@ -6,6 +6,7 @@ import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 
+import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 
@@ -14,31 +15,57 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class Vision {
+    /// Converts from meters to inches (since Limelight gives me meters! Yuck.)
+    private static double metersToInches(double meters) {
+        return meters * 39.37;
+    }
+
+    /// Rounds a number to 2 (two) decimals.
+    private static double round2(double n) {
+        return Math.round(n * 100.0) / 100.0;
+    }
+
     /// Contains extra information about the cell from the vision system
+    /// Note: measurements are in inches! Converted from limelight's meters for consistency with pedro.
     public static class SeenCell {
         public final Cell cell;
         public final double height;
+        public final double distance;
 
-        private SeenCell(Cell _cell, double _height) {
+        private SeenCell(Cell _cell, double _height, double _distance) {
             cell = _cell;
             height = _height;
+            distance = _distance;
         }
 
-        /// Whether this cell was detected as being down.
+        /// Whether this cell was detected as being "down" (or falling). So anything under basically up.
         public boolean isTipped() {
-            return height < 2.5; // note: ll is likely mistuned
+            return height < 50;
         }
 
         @NonNull
         public String toString() {
-            return cell + "(tipped: " + isTipped() + ")";
+            String tippedString = "";
+            if (isTipped()) {
+                tippedString = " - TIPPED";
+            }
+
+            return cell + "(height: " + round2(height) + tippedString + " | " + round2(distance) + "m)";
         }
 
         /// Attempts to extract from a Limelight fiducial result. If none matches, it will return empty
         private static Optional<SeenCell> fromFiducial(LLResultTypes.FiducialResult fiducialResult) {
             Cell cell = Cell.fromFiducialId(fiducialResult.getFiducialId());
             if (cell == null) return Optional.empty();
-            return Optional.of(new SeenCell(cell, -fiducialResult.getTargetPoseRobotSpace().getPosition().y));
+
+            Position relativeCellPose = fiducialResult.getTargetPoseRobotSpace().getPosition();
+            return Optional.of(
+                    new SeenCell(
+                            cell,
+                            metersToInches(-relativeCellPose.y),
+                            metersToInches(relativeCellPose.z)
+                    )
+            );
         }
     }
 

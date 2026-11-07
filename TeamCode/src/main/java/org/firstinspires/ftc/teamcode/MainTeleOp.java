@@ -22,8 +22,7 @@ public class MainTeleOp extends RobotOpMode {
         controller.west.whileTrue(
                 shooter.shoot(
                         intake,
-                        () -> drivetrain.pose().toVector2D()
-                                .distance(getTargetCell().cellPosition())
+                        () -> distanceFromTargetCell().distance
                 )
         );
 

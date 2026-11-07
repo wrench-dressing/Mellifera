@@ -11,11 +11,15 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.teamcode.subsystems.drivetrain.Drivetrain;
 import org.firstinspires.ftc.teamcode.subsystems.flowertickler.FlowerTickler;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
-import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 import org.firstinspires.ftc.teamcode.subsystems.shooter.Shooter;
+import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 import org.firstinspires.ftc.teamcode.utils.CommandController;
+import org.firstinspires.ftc.teamcode.utils.Median;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 public abstract class RobotOpMode extends LinearOpMode {
     public static Alliance alliance = Alliance.Red;
@@ -75,6 +79,37 @@ public abstract class RobotOpMode extends LinearOpMode {
         }
     }
 
+    public static class DistanceInfo {
+        /// distance from the cell
+        public double distance;
+        /// true if cell tracking failed, and odometry was used instead.
+        public boolean isFallback;
+
+        private DistanceInfo(double distance, boolean isFallback) {
+            this.distance = distance;
+            this.isFallback = isFallback;
+        }
+    }
+
+    /// Approximates the distance from where the robot should aim at
+    protected DistanceInfo distanceFromTargetCell() {
+        List<Double> distances =
+                vision.visibleCells().stream()
+                        .filter(c -> c.cell == getTargetCell())
+                        .filter(c -> !c.isTipped()) // tipped -> should use fallback
+                        .map(c -> c.distance)
+                        .sorted()
+                        .collect(Collectors.toList());
+
+        if (distances.isEmpty()) {
+            // limelight can't see target cell! use odometry instead
+            // less accurate but okay as a fallback.
+            return new DistanceInfo(getTargetCell().cellPosition().distance(drivetrain.pose().toVector2D()), true);
+        }
+
+        return new DistanceInfo(Median.calculate(distances), false);
+    }
+
     @Override
     public void runOpMode() throws InterruptedException {
         Scheduler.reset();
@@ -94,6 +129,10 @@ public abstract class RobotOpMode extends LinearOpMode {
 
         Scheduler.schedule(Commands.infinite(() -> {
             telemetry.addData("Control hub voltage", controlHubVoltage.getVoltage());
+
+            DistanceInfo distanceInfo = distanceFromTargetCell();
+            telemetry.addData("Distance from target cell", distanceInfo.distance);
+            telemetry.addData("Using fallback distance", distanceInfo.isFallback);
         }));
 
         controller = new CommandController(gamepad1);
