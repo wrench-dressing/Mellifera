@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 import org.firstinspires.ftc.teamcode.utils.ShortestAngle;
 
+import java.util.Optional;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -64,16 +65,15 @@ public class Drivetrain {
         double requiredAngle = cellPosition.minus(robotPosition).theta();
         double currentAngle = currentPose.heading();
         return ShortestAngle.betweenRadians(currentAngle, requiredAngle);
-        // shooter test
     }
 
+    private static final double AUTOTARGET_GAIN = 1.5;
+
     /// Drive
-    public Command drive(DoubleSupplier forward, DoubleSupplier strafe, DoubleSupplier turn, Supplier<Cell> whatToAutotargetTo) {
+    public Command drive(DoubleSupplier forward, DoubleSupplier strafe, DoubleSupplier turn, Supplier<Optional<Cell>> whatToAutotargetTo) {
         return Commands.infinite(() -> {
-            Cell cell = whatToAutotargetTo.get();
-            double turnPower = (cell != null)
-                    ? turnAngleToCell(cell) / Math.PI
-                    : turn.getAsDouble();
+            Optional<Cell> cell = whatToAutotargetTo.get();
+            double turnPower = cell.map(c -> turnAngleToCell(c) * AUTOTARGET_GAIN).orElseGet(turn::getAsDouble);
 
             ManualDrive.driveOrHold(
                     follower,

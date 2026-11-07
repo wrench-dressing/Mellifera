@@ -7,6 +7,8 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 
+import java.util.Optional;
+
 @TeleOp(name = "TeleOp")
 public class MainTeleOp extends RobotOpMode {
 
@@ -46,7 +48,7 @@ public class MainTeleOp extends RobotOpMode {
                         () -> -gamepad1.left_stick_y,
                         () -> -gamepad1.left_stick_x,
                         () -> -gamepad1.right_stick_x,
-                        () -> gamepad1.x ? getTargetCell() : null
+                        () -> gamepad1.x ? Optional.of(getTargetCell()) : Optional.empty()
                 )
         );
     }
