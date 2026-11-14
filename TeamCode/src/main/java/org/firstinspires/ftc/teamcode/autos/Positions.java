@@ -7,12 +7,14 @@ import org.firstinspires.ftc.teamcode.autos.AutoOpMode.LazyPose;
 public class Positions {
     private PoseFactory poseFactory;
 
+    LazyPose corner = () -> poseFactory.of(7, 137, 0);
     LazyPose negativeStart = () -> poseFactory.of(54, 7, 90);
     LazyPose negativeShootFar = () -> poseFactory.of(58, 10, 90);
 
     LazyPose positiveShoot = () -> poseFactory.of(58, 120, -90);
 
     LazyPose park = () -> poseFactory.of(12, 96, 0);
+    LazyPose parkTop = () -> poseFactory.of(12, 108, 0);
 
     LazyPose gardenPickUpStart = () -> poseFactory.of(32, 7, 180);
     LazyPose gardenPickUpEnd = () -> poseFactory.of(9, 7, 180);
