@@ -3,14 +3,13 @@ package org.firstinspires.ftc.teamcode.subsystems.shooter;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.ivy.behaviors.InterruptedBehavior;
-import com.pedropathing.ivy.commands.Commands;
-import com.pedropathing.revhub.drivetrains.CachedMotor;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 
@@ -18,44 +17,63 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 public class Shooter {
-    private static final double SHOOTER_IDLE_POWER = 0.25;
-    private static final int KICKWHEEL_POWER = 1;
+    private static final double SHOOTER_IDLE_POWER = 1300;
+    private static final double KICKWHEEL_ACTIVATION_TOLERANCE = 50;
+    private static final int KICKWHEEL_SPEED = 1200;
 
-    private final CachedMotor shooter;
-    private final CachedMotor kickwheel;
+    private final DcMotorEx shooter;
+    private double previousMotorCommand = 0; // CachedMotor doesn't work with pid so do it ourselves
+
+    private final DcMotorEx kickwheel;
     private final Servo hood;
+    private double previousHoodCommand = 999;
+    Telemetry telemetry;
 
     public Shooter(RobotOpMode robot) {
-        DcMotorEx shooterMotor = robot.hardwareMap.get(DcMotorEx.class, "shooter");
-        shooterMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        shooterMotor.setVelocityPIDFCoefficients(9, 0.1, 0, 11);
-        shooter = new CachedMotor(shooterMotor, 0.1);
+        telemetry = robot.telemetry;
 
-        kickwheel = new CachedMotor(robot.hardwareMap.get(DcMotorEx.class, "uplift"), 0.1);
+        shooter = robot.hardwareMap.get(DcMotorEx.class, "shooter");
+        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        shooter.setVelocityPIDFCoefficients(8, 0.5, 0, 14);
+
+        kickwheel = robot.hardwareMap.get(DcMotorEx.class, "uplift");
         kickwheel.setDirection(DcMotorSimple.Direction.REVERSE);
+
         hood = robot.hardwareMap.get(Servo.class, "hood");
+        setHood(0);
+
         Scheduler.schedule(idle(robot::opModeIsActive));
     }
 
-    /// Converts `angle` from degrees to a servo command and sets the hood to that.
-    private void setHood(double angle) {
-        double command = angle * 18.5 - 0.725; // lin reg
-        hood.setPosition(command);
+    private void setShooter(double to) {
+        // if the change is less than 5rpm
+        if (Math.abs(previousMotorCommand - to) < 5) {
+            return;
+        }
+
+        shooter.setVelocity(to);
+        previousMotorCommand = to;
     }
 
-    /// Gets the current hood angle in degrees.
-    private double getHood() {
-        double raw = hood.getPosition();
-        return (raw + 0.725) / 18.5;
+    private void setHood(double to) {
+        if (Math.abs(previousHoodCommand - to) < 0.05) {
+            return;
+        }
+
+        hood.setPosition(to);
+        previousHoodCommand = to;
     }
 
     /// Feed and shoot
-    public Command shoot(Intake intake, DoubleSupplier distance) {
+    public Command shoot(Intake intake, DoubleSupplier distanceSupplier) {
         return Command.build()
                 .setExecute(() -> {
-                    shooter.setPower(ShooterTables.flywheel.get(distance.getAsDouble()));
-                    kickwheel.setPower(KICKWHEEL_POWER);
-                    setHood(ShooterTables.hood.get(distance.getAsDouble()));
+                    setShooter(1500);
+                    setHood(0.45);
+
+                    if (1500 - shooter.getVelocity() < KICKWHEEL_ACTIVATION_TOLERANCE) {
+                        kickwheel.setVelocity(KICKWHEEL_SPEED);
+                    }
                 })
                 .setEnd((endCondition) -> kickwheel.setPower(0))
                 .raceWith(intake.run())
@@ -66,7 +84,7 @@ public class Shooter {
     private Command idle(BooleanSupplier opModeActive) {
         return Command.build()
                 .setExecute(() -> {
-                    if (opModeActive.getAsBoolean()) shooter.setPower(SHOOTER_IDLE_POWER);
+                    if (opModeActive.getAsBoolean()) setShooter(SHOOTER_IDLE_POWER);
                 })
                 .requiring(this)
                 .setInterruptedBehavior(InterruptedBehavior.SUSPEND);

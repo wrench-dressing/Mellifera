@@ -19,7 +19,7 @@ public class MainTeleOp extends RobotOpMode {
         controller.rightBumper.whileTrue(intake.outtake());
 
         // shooter
-        controller.west.whileTrue(
+        controller.north.whileTrue(
                 shooter.shoot(
                         intake,
                         () -> distanceFromTargetCell().value

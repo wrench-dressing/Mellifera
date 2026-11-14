@@ -67,9 +67,11 @@ public abstract class AutoOpMode extends RobotOpMode {
         telemetry.addData("Heading", Math.toDegrees(drivetrain.pose().heading()));
     }
 
-    /// Wait 2 1/2 seconds
-    Command fakeShoot() {
-        return Commands.waitMs(2500);
+    Command shoot() {
+        return shooter.shoot(
+                intake,
+                () -> distanceFromTargetCell().value
+        ).raceWith(Commands.waitMs(2500));
     }
 
     Path linear(Pose start, Pose end) {

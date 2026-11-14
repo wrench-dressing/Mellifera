@@ -22,7 +22,7 @@ public class NegativeToPositive extends AutoOpMode {
                         linear(
                                 startPose().get(),
                                 positions.negativeShootFar.get())),
-                fakeShoot(),
+                shoot(),
                 drivetrain.follow(
                         curved(
                                 positions.negativeShootFar.get(),
@@ -41,7 +41,7 @@ public class NegativeToPositive extends AutoOpMode {
                         fallbackNegativeShoot()
                 ),
                 // at this point, we are at positive shoot
-                fakeShoot(),
+                shoot(),
                 drivetrain.follow(
                         curved(
                                 positions.positiveShoot.get(),
@@ -54,7 +54,7 @@ public class NegativeToPositive extends AutoOpMode {
                                 positions.farFlowerPickupStart.get(),
                                 positions.positiveShoot.get()
                         ).linear(positions.farFlowerPickingUp.get(), positions.positiveShoot.get())),
-                fakeShoot(),
+                shoot(),
                 Commands.conditional(
                         () -> didTipFirst,
                         Groups.sequential(
@@ -100,7 +100,7 @@ public class NegativeToPositive extends AutoOpMode {
                         linear(
                                 positions.gardenLookAtGoal.get(),
                                 positions.negativeShootFar.get())),
-                fakeShoot(),
+                shoot(),
                 drivetrain.follow(
                         curved(
                                 positions.negativeShootFar.get(),
