@@ -15,6 +15,7 @@ import com.pedropathing.paths.Path;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
+import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.ShortestAngle;
 
 import java.util.Optional;
@@ -61,20 +62,29 @@ public class Drivetrain {
         });
     }
 
-    private static final double AUTOTARGET_GAIN = 0.67;
+    private static final double AUTOTARGET_GAIN = 0.75;
 
     /// Drive
-    public Command drive(DoubleSupplier forward, DoubleSupplier strafe, DoubleSupplier turn, Supplier<Optional<Double>> turnToAngle) {
+    public Command drive(DoubleSupplier forwardSupplier, DoubleSupplier strafeSupplier, DoubleSupplier turn, Supplier<Optional<Double>> turnToAngle) {
         return Commands.infinite(() -> {
             double turnPower = turnToAngle.get()
                     .map(c -> ShortestAngle.betweenRadians(follower.pose().heading(), c) * AUTOTARGET_GAIN)
                     .orElseGet(turn::getAsDouble);
 
+            double forward = forwardSupplier.getAsDouble();
+            double strafe = strafeSupplier.getAsDouble();
+
+            // heading is reversed
+            if (RobotOpMode.alliance == Alliance.Blue) {
+                forward *= -1;
+                strafe *= -1;
+            }
+
             ManualDrive.driveOrHold(
                     follower,
                     ManualDrive.fieldCentric(
-                            forward.getAsDouble(),
-                            strafe.getAsDouble(),
+                            forward,
+                            strafe,
                             turnPower,
                             follower.pose().heading()
                     )
@@ -82,3 +92,4 @@ public class Drivetrain {
         }).setInterruptedBehavior(InterruptedBehavior.SUSPEND);
     }
 }
+/// jackson is a baddie
