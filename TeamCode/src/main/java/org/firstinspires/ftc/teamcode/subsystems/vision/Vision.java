@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class Vision {
@@ -64,7 +65,7 @@ public class Vision {
                         double tagTheta = t.poseRelativeToBot.getOrientation().getYaw(AngleUnit.RADIANS);
                         Vector2D relativePosition = Vector2D.cartesian(llRawRelativePosition.x, llRawRelativePosition.z);
 
-                        Vector2D offset = Vector2D.cartesian(cell.relativeXOfFiducial(t.fiducialId), 24).rotate(tagTheta);
+                        Vector2D offset = Vector2D.cartesian(-cell.relativeXOfFiducial(t.fiducialId), 12).rotate(-tagTheta);
                         return relativePosition.plus(offset);
                     })
                     .collect(Collectors.toList());
@@ -108,6 +109,7 @@ public class Vision {
         return result.getFiducialResults()
                 .stream()
                 .map(SeenTag::new)
+                .filter(t -> t.cell != null)
                 .collect(Collectors.groupingBy(c -> c.cell))
                 .values()
                 .stream()
