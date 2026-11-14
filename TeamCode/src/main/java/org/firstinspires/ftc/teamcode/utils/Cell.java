@@ -22,6 +22,24 @@ public enum Cell {
         this.fiducials = fiducials;
     }
 
+    public double relativeXOfFiducial(int id) {
+        for (int i = 0; i < fiducials.length; i++) {
+            if (fiducials[i] == id) {
+                if (i == 0) {
+                    return -6.5;
+                } else if (i == 1) {
+                    return -2.75;
+                } else if (i == 2) {
+                    return 2.75;
+                } else if (i == 3) {
+                    return 6.5;
+                }
+            }
+        }
+
+        return 0;
+    }
+
     public static Cell fromFiducialId(int id) {
         for (Cell cell : Cell.values()) {
             if (Arrays.binarySearch(cell.fiducials, id) >= 0) {

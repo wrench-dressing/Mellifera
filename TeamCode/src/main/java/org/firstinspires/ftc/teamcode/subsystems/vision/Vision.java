@@ -2,82 +2,100 @@ package org.firstinspires.ftc.teamcode.subsystems.vision;
 
 import androidx.annotation.NonNull;
 
+import com.pedropathing.math.Vector2D;
 import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.robotcore.external.navigation.Position;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class Vision {
-    /// Converts from meters to inches (since Limelight gives me meters! Yuck.)
-    private static double metersToInches(double meters) {
-        return meters * 39.37;
-    }
-
     /// Rounds a number to 2 (two) decimals.
     private static double round2(double n) {
         return Math.round(n * 100.0) / 100.0;
     }
 
-    /// Contains extra information about the cell from the vision system
-    /// Note: measurements are in inches/radians! Converted from limelight's meters/degrees for consistency with pedro.
-    public static class SeenCell {
+    public static class SeenTag {
         public final Cell cell;
-        public final double height;
-        public final double distance;
-        public final double tx;
-        public final double latencySeconds;
+        public final int fiducialId;
+        public final Pose3D poseRelativeToBot;
 
-        private SeenCell(Cell _cell, double _height, double _distance, double _tx, double _latencySeconds) {
-            cell = _cell;
-            height = _height;
-            distance = _distance;
-            tx = _tx;
-            latencySeconds = _latencySeconds;
-        }
-
-        /// Whether this cell was detected as being "down" (or falling). So anything under basically up.
-        public boolean isTipped() {
-            return height < 50;
+        private SeenTag(LLResultTypes.FiducialResult result) {
+            cell = Cell.fromFiducialId(result.getFiducialId());
+            fiducialId = result.getFiducialId();
+            poseRelativeToBot = result.getTargetPoseRobotSpace();
         }
 
         @NonNull
+        @Override
         public String toString() {
-            String tippedString = "";
-            if (isTipped()) {
-                tippedString = " - TIPPED";
-            }
+            return "Tag of " + cell.name();
+        }
+    }
 
-            return cell + "(height: " + round2(height) + "m" + tippedString + " | " + round2(distance) + "m | " + round2(tx) + ")";
+    public static class SeenCell {
+        public final Cell cell;
+        public final Vector2D relativeFieldPosition;
+        public final double height;
+        public final double latencySeconds;
+        public final double distance;
+        public final double tx;
+
+        public SeenCell(List<SeenTag> tags, double _latencySeconds) {
+            latencySeconds = _latencySeconds;
+            cell = tags.get(0).cell;
+            height = tags.stream()
+                    .mapToDouble(t -> -t.poseRelativeToBot.getPosition().toUnit(DistanceUnit.INCH).y)
+                    .average()
+                    .orElse(0.0);
+
+            List<Vector2D> realTagPositions = tags.stream()
+                    .map(t -> {
+                        Position llRawRelativePosition = t.poseRelativeToBot.getPosition().toUnit(DistanceUnit.INCH);
+                        double tagTheta = t.poseRelativeToBot.getOrientation().getYaw(AngleUnit.RADIANS);
+                        Vector2D relativePosition = Vector2D.cartesian(llRawRelativePosition.x, llRawRelativePosition.z);
+
+                        Vector2D offset = Vector2D.cartesian(cell.relativeXOfFiducial(t.fiducialId), 0).rotate(tagTheta);
+                        return relativePosition.plus(offset);
+                    })
+                    .collect(Collectors.toList());
+            double averageX = realTagPositions.stream().mapToDouble(Vector2D::x).average().orElse(0.0);
+            double averageY = realTagPositions.stream().mapToDouble(Vector2D::y).average().orElse(0.0);
+
+            relativeFieldPosition = Vector2D.cartesian(averageX, averageY);
+            distance = relativeFieldPosition.magnitude();
+            tx = Math.PI / 2 - relativeFieldPosition.theta();
         }
 
-        /// Attempts to extract from a Limelight fiducial result. If none matches, it will return empty
-        private static Optional<SeenCell> fromFiducial(LLResultTypes.FiducialResult fiducialResult, double latencySeconds) {
-            Cell cell = Cell.fromFiducialId(fiducialResult.getFiducialId());
-            if (cell == null) return Optional.empty();
+        public boolean isTipped() {
+            return height < 49;
+        }
 
-            Position relativeCellPose = fiducialResult.getTargetPoseRobotSpace().getPosition();
-            return Optional.of(
-                    new SeenCell(
-                            cell,
-                            metersToInches(-relativeCellPose.y),
-                            metersToInches(relativeCellPose.z),
-                            Math.toRadians(fiducialResult.getTargetXDegrees()),
-                            latencySeconds
-                    )
-            );
+        @NonNull
+        @Override
+        public String toString() {
+            return cell.name() + ": (" +
+                    round2(relativeFieldPosition.x()) + ", " +
+                    round2(relativeFieldPosition.y()) + "); up " +
+                    round2(height) + "; " +
+                    round2(Math.toDegrees(tx)) + "'";
         }
     }
 
     private final Limelight3A limelight;
+    Telemetry telemetry;
 
     public Vision(RobotOpMode robot) {
+        telemetry = robot.telemetry;
         limelight = robot.hardwareMap.get(Limelight3A.class, "limelight");
         limelight.setPollRateHz(20);
         limelight.start();
@@ -89,15 +107,11 @@ public class Vision {
         LLResult result = limelight.getLatestResult();
         return result.getFiducialResults()
                 .stream()
-                .map(r -> SeenCell.fromFiducial(r, result.getTargetingLatency() / 1000))
-                .distinct()
-                .filter(Optional::isPresent)
-                .map(Optional::get)
+                .map(SeenTag::new)
+                .collect(Collectors.groupingBy(c -> c.cell))
+                .values()
+                .stream()
+                .map(ts -> new SeenCell(ts, result.getCaptureLatency()))
                 .collect(Collectors.toList());
-    }
-
-    /// Just a list of currently visible cells
-    public List<Cell> cellsICanSee() {
-        return visibleCells().stream().map(s -> s.cell).collect(Collectors.toList());
     }
 }
