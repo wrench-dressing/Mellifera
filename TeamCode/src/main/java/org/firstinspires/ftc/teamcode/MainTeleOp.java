@@ -27,6 +27,9 @@ public class MainTeleOp extends RobotOpMode {
                 )
         );
 
+        controller.east.onTrue(tickler.retract());
+        controller.south.onTrue(tickler.deploy());
+
         // localization & heading
         controller.start.onTrue(drivetrain.updatePositionForSure(Vector2D.cartesian(7, 137))); // top-left
         controller.back.onTrue(resetHeading());

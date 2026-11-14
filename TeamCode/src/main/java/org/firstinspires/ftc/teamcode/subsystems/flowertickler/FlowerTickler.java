@@ -11,6 +11,8 @@ public class FlowerTickler {
 
     public FlowerTickler(RobotOpMode robot) {
         tickler = robot.hardwareMap.get(Servo.class, "flowerCollector");
+        tickler.setDirection(Servo.Direction.REVERSE);
+        tickler.setPosition(0.55);
     }
 
     /// Deploys the ✨ tickler ✨
@@ -23,7 +25,7 @@ public class FlowerTickler {
     /// Retracts the ✨ tickler ✨
     public Command retract() {
         return Command.build()
-                .setExecute(() -> tickler.setPosition(1))
+                .setExecute(() -> tickler.setPosition(0.55))
                 .requiring(this);
     }
 }
