@@ -64,7 +64,7 @@ public class Vision {
                         double tagTheta = t.poseRelativeToBot.getOrientation().getYaw(AngleUnit.RADIANS);
                         Vector2D relativePosition = Vector2D.cartesian(llRawRelativePosition.x, llRawRelativePosition.z);
 
-                        Vector2D offset = Vector2D.cartesian(cell.relativeXOfFiducial(t.fiducialId), 0).rotate(tagTheta);
+                        Vector2D offset = Vector2D.cartesian(cell.relativeXOfFiducial(t.fiducialId), 24).rotate(tagTheta);
                         return relativePosition.plus(offset);
                     })
                     .collect(Collectors.toList());
