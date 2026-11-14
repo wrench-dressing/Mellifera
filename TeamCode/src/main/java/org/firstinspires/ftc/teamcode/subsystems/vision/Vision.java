@@ -111,7 +111,7 @@ public class Vision {
                 .collect(Collectors.groupingBy(c -> c.cell))
                 .values()
                 .stream()
-                .map(ts -> new SeenCell(ts, result.getCaptureLatency()))
+                .map(ts -> new SeenCell(ts, result.getCaptureLatency() / 1000))
                 .collect(Collectors.toList());
     }
 }

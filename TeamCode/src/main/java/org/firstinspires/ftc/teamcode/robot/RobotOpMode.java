@@ -17,10 +17,8 @@ import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 import org.firstinspires.ftc.teamcode.utils.CommandController;
-import org.firstinspires.ftc.teamcode.utils.Median;
 
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Optional;
 
 public abstract class RobotOpMode extends LinearOpMode {
     public static Alliance alliance = Alliance.Red;
@@ -92,44 +90,43 @@ public abstract class RobotOpMode extends LinearOpMode {
 
     /// Approximates the distance from where the robot should aim at
     protected Fallbackable distanceFromTargetCell() {
-        List<Double> distances =
-                vision.visibleCells().stream()
-                        .filter(c -> c.cell == getTargetCell())
-                        .filter(c -> !c.isTipped()) // tipped -> should use fallback
-                        .map(c -> c.distance)
-                        .sorted()
-                        .collect(Collectors.toList());
+        Optional<Vision.SeenCell> cell = vision
+                .visibleCells()
+                .stream()
+                .filter(c -> c.cell == getTargetCell())
+                .findFirst();
 
-        if (distances.isEmpty()) {
-            // limelight can't see target cell! use odometry instead
-            // less accurate but okay as a fallback.
-            return new Fallbackable(getTargetCell().cellPosition().distance(drivetrain.pose().toVector2D()), true);
-        }
-
-        return new Fallbackable(Median.calculate(distances), false);
+        return cell
+                .map(c -> new Fallbackable(c.distance, false))
+                .orElseGet(() -> new Fallbackable(
+                        // limelight can't see target cell! use odometry instead
+                        // less accurate but okay as a fallback.
+                        getTargetCell()
+                                .cellPosition()
+                                .distance(drivetrain.pose().toVector2D()), true
+                ));
     }
 
     /// Approximates the required field-space angle the robot should be at to point at the target cell
+    /// NOT what to turn *by*.
     protected Fallbackable turnAngleToTargetCell() {
-        List<Double> angles =
-                vision.visibleCells().stream()
-                        .filter(c -> c.cell == getTargetCell())
-                        .filter(c -> !c.isTipped()) // tipped -> should use fallback
-                        .map(c -> -c.tx - (drivetrain.velocity().omega * c.latencySeconds))
-                        // convert from turn by to absolute angle
-                        .map(turnBy -> drivetrain.pose().heading() + turnBy)
-                        .sorted()
-                        .collect(Collectors.toList());
+        Optional<Vision.SeenCell> cell = vision.visibleCells().stream()
+                .filter(c -> c.cell == getTargetCell())
+                .filter(c -> !c.isTipped()) // tipped -> should use fallback
+                .findFirst();
 
-        if (angles.isEmpty()) {
-            // limelight can't see target cell! use math instead
-            Vector2D robotPosition = drivetrain.pose().toVector2D();
-            Vector2D cellPosition = getTargetCell().cellPosition();
-            double requiredAngle = cellPosition.minus(robotPosition).theta();
-            return new Fallbackable(requiredAngle, true);
-        }
-
-        return new Fallbackable(Median.calculate(angles), false);
+        return cell
+                .map(c -> {
+                    double turnBy = c.tx + (drivetrain.velocity().omega * c.latencySeconds);
+                    return new Fallbackable(drivetrain.pose().heading() - turnBy, false);
+                })
+                .orElseGet(() -> {
+                    // limelight can't see target cell! use math instead
+                    Vector2D robotPosition = drivetrain.pose().toVector2D();
+                    Vector2D cellPosition = getTargetCell().cellPosition();
+                    double requiredAngle = cellPosition.minus(robotPosition).theta();
+                    return new Fallbackable(requiredAngle, true);
+                });
     }
 
     @Override

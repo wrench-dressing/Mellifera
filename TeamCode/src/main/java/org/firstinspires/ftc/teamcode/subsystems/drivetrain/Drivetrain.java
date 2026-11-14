@@ -61,7 +61,7 @@ public class Drivetrain {
         });
     }
 
-    private static final double AUTOTARGET_GAIN = 0.5;
+    private static final double AUTOTARGET_GAIN = 0.67;
 
     /// Drive
     public Command drive(DoubleSupplier forward, DoubleSupplier strafe, DoubleSupplier turn, Supplier<Optional<Double>> turnToAngle) {
