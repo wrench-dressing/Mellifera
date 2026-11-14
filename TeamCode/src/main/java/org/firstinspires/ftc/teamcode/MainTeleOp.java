@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import com.pedropathing.ivy.Scheduler;
+import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.math.Vector2D;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
@@ -33,6 +34,14 @@ public class MainTeleOp extends RobotOpMode {
         // alliance selection
         controller.leftStickButton.onTrue(setAlliance(Alliance.Red));
         controller.rightStickButton.onTrue(setAlliance(Alliance.Blue));
+
+        Scheduler.schedule(Commands.infinite(() -> {
+            if (Math.abs(distanceFromTargetCell().value - 54.0) < 8.0) {
+                gamepad1.rumble(50);
+            } else {
+                gamepad1.stopRumble();
+            }
+        }));
     }
 
     @Override
