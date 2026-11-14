@@ -12,6 +12,7 @@ import java.util.function.BooleanSupplier;
 
 public class Intake {
     private final static double INTAKE_MOTOR_POWER = 1;
+    private final static double OUTTAKE_POWER = -0.5;
     private final static double INTAKE_IDLE_POWER = 0.5;
     private final CachedMotor intakeMotor;
 
@@ -32,7 +33,7 @@ public class Intake {
     /// Run the intake in reverse
     public Command outtake() {
         return Command.build()
-                .setExecute(() -> intakeMotor.setPower(-INTAKE_MOTOR_POWER))
+                .setExecute(() -> intakeMotor.setPower(OUTTAKE_POWER))
                 .setEnd(endCondition -> intakeMotor.setPower(0))
                 .requiring(this);
     }
