@@ -8,14 +8,14 @@ public class Positions {
     private PoseFactory poseFactory;
 
     LazyPose negativeStart = () -> poseFactory.of(54, 7, 90);
-    LazyPose negativeShootFar = () -> poseFactory.of(58, 12, 90);
+    LazyPose negativeShootFar = () -> poseFactory.of(58, 10, 90);
 
     LazyPose positiveShoot = () -> poseFactory.of(58, 120, -90);
 
     LazyPose park = () -> poseFactory.of(12, 96, 0);
 
     LazyPose gardenPickUpStart = () -> poseFactory.of(32, 7, 180);
-    LazyPose gardenPickUpEnd = () -> poseFactory.of(7, 7, 180);
+    LazyPose gardenPickUpEnd = () -> poseFactory.of(9, 7, 180);
     LazyPose gardenLookAtGoal = () -> poseFactory.of(12, 12, 35);
 
     LazyPose sideFlowerPickupStart = () -> poseFactory.of(34, 47, 180);

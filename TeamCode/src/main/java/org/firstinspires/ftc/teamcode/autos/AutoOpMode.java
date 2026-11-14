@@ -71,7 +71,7 @@ public abstract class AutoOpMode extends RobotOpMode {
         return shooter.shoot(
                 intake,
                 () -> distanceFromTargetCell().value
-        ).raceWith(Commands.waitMs(2500));
+        ).raceWith(Commands.waitMs(4000));
     }
 
     Path linear(Pose start, Pose end) {

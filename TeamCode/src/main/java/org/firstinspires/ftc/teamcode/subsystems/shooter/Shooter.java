@@ -17,7 +17,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 public class Shooter {
-    private static final double SHOOTER_IDLE_POWER = 1300;
+    private static final double SHOOTER_IDLE_POWER = 1450;
     private static final double KICKWHEEL_ACTIVATION_TOLERANCE = 50;
     private static final int KICKWHEEL_SPEED = 1200;
 
@@ -34,7 +34,7 @@ public class Shooter {
 
         shooter = robot.hardwareMap.get(DcMotorEx.class, "shooter");
         shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        shooter.setVelocityPIDFCoefficients(8, 0.5, 0, 14);
+        shooter.setVelocityPIDFCoefficients(8, 0.1, 0, 14);
 
         kickwheel = robot.hardwareMap.get(DcMotorEx.class, "uplift");
         kickwheel.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -68,10 +68,11 @@ public class Shooter {
     public Command shoot(Intake intake, DoubleSupplier distanceSupplier) {
         return Command.build()
                 .setExecute(() -> {
-                    setShooter(1500);
+                    setShooter(1450);
                     setHood(0.45);
 
-                    if (1500 - shooter.getVelocity() < KICKWHEEL_ACTIVATION_TOLERANCE) {
+                    telemetry.addData("error", 1450 - shooter.getVelocity());
+                    if (1450 - shooter.getVelocity() < KICKWHEEL_ACTIVATION_TOLERANCE) {
                         kickwheel.setVelocity(KICKWHEEL_SPEED);
                     }
                 })
