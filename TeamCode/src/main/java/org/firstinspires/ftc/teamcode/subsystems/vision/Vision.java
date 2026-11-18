@@ -31,6 +31,9 @@ public class Vision {
 
         private SeenTag(LLResultTypes.FiducialResult result) {
             cell = Cell.fromFiducialId(result.getFiducialId());
+            if (cell == null) {
+                throw new RuntimeException("saw invalid fiducial id " + result.getFiducialId());
+            }
             fiducialId = result.getFiducialId();
             poseRelativeToBot = result.getTargetPoseRobotSpace();
         }
@@ -108,7 +111,6 @@ public class Vision {
         return result.getFiducialResults()
                 .stream()
                 .map(SeenTag::new)
-                .filter(t -> t.cell != null)
                 .collect(Collectors.groupingBy(c -> c.cell))
                 .values()
                 .stream()
