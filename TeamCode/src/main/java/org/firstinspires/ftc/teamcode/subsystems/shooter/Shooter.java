@@ -17,13 +17,13 @@ import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 public class Shooter {
-    private static final double SHOOTER_IDLE_POWER = 1450;
+    private static final double SHOOTER_IDLE_POWER = 1500;
     private static final double KICKWHEEL_ACTIVATION_TOLERANCE = 50;
     private static final int KICKWHEEL_SPEED = 1200;
 
     private final DcMotorEx shooter;
     AdvancedPIDController shooterPid = new AdvancedPIDController(
-            new AdvancedPIDController.PIDFCoefficients(0.003, 0, 0, .00045), 0,0);
+            new AdvancedPIDController.PIDFCoefficients(0.025, 0, 0, .00043), 0, 0);
 
     private double previousMotorCommand = 0; // CachedMotor doesn't work with pid so do it ourselves
 
@@ -56,6 +56,8 @@ public class Shooter {
             return;
         }
 
+        telemetry.addData("Shooter - Target velocity", targetVelocity);
+        telemetry.addData("Shooter - Current Velocity", shooter.getVelocity());
         shooter.setPower(compensated);
         previousMotorCommand = compensated;
     }
@@ -73,11 +75,11 @@ public class Shooter {
     public Command shoot(Intake intake, DoubleSupplier distanceSupplier) {
         return Command.build()
                 .setExecute(() -> {
-                    setShooter(1450);
-                    setHood(0.45);
+                    ShooterInterpLUT.ShooterValues values = ShooterInterpLUT.tables.get(distanceSupplier.getAsDouble());
+                    setShooter(values.flywheel);
+                    setHood(values.hood);
 
-                    telemetry.addData("error", 1450 - shooter.getVelocity());
-                    if (1450 - shooter.getVelocity() < KICKWHEEL_ACTIVATION_TOLERANCE) {
+                    if (Math.abs(values.flywheel - shooter.getVelocity()) < KICKWHEEL_ACTIVATION_TOLERANCE) {
                         kickwheel.setVelocity(KICKWHEEL_SPEED);
                     }
                 })
