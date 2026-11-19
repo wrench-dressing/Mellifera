@@ -78,6 +78,10 @@ public abstract class RobotOpMode extends LinearOpMode {
         }
     }
 
+    public double getBatteryVoltage() {
+        return controlHubVoltage.getVoltage();
+    }
+
     public static class Fallbackable {
         public double value;
         public boolean isFallback;
@@ -147,7 +151,7 @@ public abstract class RobotOpMode extends LinearOpMode {
         controlHubVoltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
 
         Scheduler.schedule(Commands.infinite(() -> {
-            telemetry.addData("Control hub voltage", controlHubVoltage.getVoltage());
+            telemetry.addData("Control hub voltage", getBatteryVoltage());
 
             Fallbackable distanceInfo = distanceFromTargetCell();
             telemetry.addData("Distance from target cell", distanceInfo.value);

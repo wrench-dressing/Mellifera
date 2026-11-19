@@ -8,10 +8,10 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 
-
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
+import org.firstinspires.ftc.teamcode.utils.AdvancedPIDController;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
@@ -22,19 +22,23 @@ public class Shooter {
     private static final int KICKWHEEL_SPEED = 1200;
 
     private final DcMotorEx shooter;
+    AdvancedPIDController shooterPid = new AdvancedPIDController(
+            new AdvancedPIDController.PIDFCoefficients(0.003, 0, 0, .00045), 0,0);
+
     private double previousMotorCommand = 0; // CachedMotor doesn't work with pid so do it ourselves
 
     private final DcMotorEx kickwheel;
     private final Servo hood;
     private double previousHoodCommand = 999;
+    private final DoubleSupplier batteryVoltageSupplier;
     Telemetry telemetry;
 
     public Shooter(RobotOpMode robot) {
         telemetry = robot.telemetry;
+        batteryVoltageSupplier = robot::getBatteryVoltage;
 
         shooter = robot.hardwareMap.get(DcMotorEx.class, "shooter");
-        shooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        shooter.setVelocityPIDFCoefficients(8, 0.1, 0, 14);
+        shooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
         kickwheel = robot.hardwareMap.get(DcMotorEx.class, "uplift");
         kickwheel.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -45,14 +49,15 @@ public class Shooter {
         Scheduler.schedule(idle(robot::opModeIsActive));
     }
 
-    private void setShooter(double to) {
-        // if the change is less than 5rpm
-        if (Math.abs(previousMotorCommand - to) < 5) {
+    private void setShooter(double targetVelocity) {
+        double command = shooterPid.update(targetVelocity, shooter.getVelocity());
+        double compensated = command * 12.7 / batteryVoltageSupplier.getAsDouble();
+        if (Math.abs(previousMotorCommand - compensated) < 0.05) {
             return;
         }
 
-        shooter.setVelocity(to);
-        previousMotorCommand = to;
+        shooter.setPower(compensated);
+        previousMotorCommand = compensated;
     }
 
     private void setHood(double to) {
