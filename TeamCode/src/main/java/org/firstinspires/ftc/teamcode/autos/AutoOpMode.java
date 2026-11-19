@@ -13,6 +13,8 @@ import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 
+import java.util.Optional;
+
 public abstract class AutoOpMode extends RobotOpMode {
     protected PoseFactory poseFactory = PoseFactory.degrees();
     protected Positions positions = new Positions(poseFactory);
@@ -31,10 +33,11 @@ public abstract class AutoOpMode extends RobotOpMode {
     /// Whether the target cell is currently down
     protected boolean isTargetCellTipped() {
         Cell target = getTargetCell();
-        return vision.visibleCells()
+        Optional<Vision.SeenCell> seen = vision.visibleCells()
                 .stream()
-                .filter(Vision.SeenCell::isTipped)
-                .anyMatch(c -> c.cell == target);
+                .filter(c -> c.cell == target)
+                .findFirst();
+        return seen.map(Vision.SeenCell::isTipped).orElse(true);
     }
 
     @Override
