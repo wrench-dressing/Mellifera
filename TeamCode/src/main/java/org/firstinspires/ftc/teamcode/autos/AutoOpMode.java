@@ -5,9 +5,11 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.ivy.commands.Commands;
+import com.pedropathing.ivy.groups.Groups;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
@@ -38,6 +40,21 @@ public abstract class AutoOpMode extends RobotOpMode {
                 .filter(c -> c.cell == target)
                 .findFirst();
         return seen.map(Vision.SeenCell::isTipped).orElse(true);
+    }
+
+    /// generates a command which picks up from the flower
+    /// the robot should be AT start when this is executed
+    protected Command pickUpFromFlower(LazyPose start, LazyPose thru) {
+        return Groups.sequential(
+                tickler.deploy(),
+                drivetrain.follow(
+                        linear(start.get(), thru.get())
+                                .with(Constants.foresightConfig.maxPathSpeed.at(0.4))
+                ),
+                Commands.waitMs(500),
+                drivetrain.follow(linear(thru.get(), start.get())),
+                tickler.retract()
+        ).raceWith(intake.run());
     }
 
     @Override
@@ -71,10 +88,7 @@ public abstract class AutoOpMode extends RobotOpMode {
     }
 
     Command shoot() {
-        return shooter.shoot(
-                intake,
-                () -> distanceFromTargetCell().value
-        ).raceWith(Commands.waitMs(4000));
+        return shooter.feed(intake).raceWith(Commands.waitMs(4000));
     }
 
     Path linear(Pose start, Pose end) {

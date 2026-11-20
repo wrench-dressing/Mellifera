@@ -94,7 +94,7 @@ public abstract class RobotOpMode extends LinearOpMode {
     }
 
     /// Approximates the distance from where the robot should aim at
-    protected Fallbackable distanceFromTargetCell() {
+    public Fallbackable distanceFromTargetCell() {
         Optional<Vision.SeenCell> cell = vision
                 .visibleCells()
                 .stream()

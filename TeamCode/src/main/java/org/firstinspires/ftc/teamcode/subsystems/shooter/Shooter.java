@@ -2,7 +2,8 @@ package org.firstinspires.ftc.teamcode.subsystems.shooter;
 
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
-import com.pedropathing.ivy.behaviors.InterruptedBehavior;
+import com.pedropathing.ivy.commands.Commands;
+import com.pedropathing.ivy.groups.Groups;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
@@ -13,12 +14,11 @@ import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.subsystems.intake.Intake;
 import org.firstinspires.ftc.teamcode.utils.AdvancedPIDController;
 
-import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 
 public class Shooter {
-    private static final double SHOOTER_IDLE_POWER = 1500;
     private static final double KICKWHEEL_ACTIVATION_TOLERANCE = 50;
+    private static final double MANUAL_SHOOT_DISTANCE = 50;
     private static final int KICKWHEEL_SPEED = 1200;
 
     private final DcMotorEx shooter;
@@ -26,6 +26,7 @@ public class Shooter {
             new AdvancedPIDController.PIDFCoefficients(0.025, 0, 0, .00043), 0, 0);
 
     private double previousMotorCommand = 0; // CachedMotor doesn't work with pid so do it ourselves
+    private boolean isWithinTarget = false;
 
     private final DcMotorEx kickwheel;
     private final Servo hood;
@@ -46,7 +47,12 @@ public class Shooter {
         hood = robot.hardwareMap.get(Servo.class, "hood");
         setHood(0);
 
-        Scheduler.schedule(idle(robot::opModeIsActive));
+        Scheduler.schedule(
+                Groups.sequential(
+                        Commands.waitUntil(robot::isStarted),
+                        Groups.loop(useDistance(() -> robot.distanceFromTargetCell().value)) // loop so it restarts upon being stopped
+                )
+        );
     }
 
     private void setShooter(double targetVelocity) {
@@ -72,35 +78,33 @@ public class Shooter {
     }
 
     /// Feed and shoot
-    public Command shoot(Intake intake, DoubleSupplier distanceSupplier) {
+    private Command useDistance(DoubleSupplier distanceSupplier) {
         return Command.build()
                 .setExecute(() -> {
                     ShooterInterpLUT.ShooterValues values = ShooterInterpLUT.tables.get(distanceSupplier.getAsDouble());
                     setShooter(values.flywheel);
                     setHood(values.hood);
-
-                    if (Math.abs(values.flywheel - shooter.getVelocity()) < KICKWHEEL_ACTIVATION_TOLERANCE) {
-                        kickwheel.setVelocity(KICKWHEEL_SPEED);
-                    }
+                    isWithinTarget = Math.abs(values.flywheel - shooter.getVelocity()) < KICKWHEEL_ACTIVATION_TOLERANCE;
                 })
-                .setEnd((endCondition) -> kickwheel.setPower(0))
-                .raceWith(intake.run())
-                .requiring(this);
+                .requiring(shooter, hood);
     }
 
-    /// Run the shooter at a slow speed passively to prevent needing to ramp up fully every time
-    private Command idle(BooleanSupplier opModeActive) {
+    public Command feed(Intake intake) {
         return Command.build()
                 .setExecute(() -> {
-                    if (opModeActive.getAsBoolean()) setShooter(SHOOTER_IDLE_POWER);
+                    if (isWithinTarget) {
+                        kickwheel.setVelocity(KICKWHEEL_SPEED);
+                    } else {
+                        kickwheel.setVelocity(0);
+                    }
                 })
-                .requiring(this)
-                .setInterruptedBehavior(InterruptedBehavior.SUSPEND);
+                .setEnd((endCondition) -> kickwheel.setVelocity(0))
+                .raceWith(intake.run())
+                .requiring(kickwheel);
     }
 
-    /// Manual shooting location incase the Limelight cant see the distance from the hive/cells
+    /// Manual shooting location in case the Limelight cant see the distance from the hive/cells
     public Command manualOverrideShoot(Intake intake) {
-        return shoot(intake, () -> 50);
-
+        return useDistance(() -> MANUAL_SHOOT_DISTANCE).with(feed(intake));
     }
 }
