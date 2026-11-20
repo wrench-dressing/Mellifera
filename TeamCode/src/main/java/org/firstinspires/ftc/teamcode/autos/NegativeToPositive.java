@@ -5,6 +5,7 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.ivy.groups.Groups;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Autonomous(name = "Negative To Positive")
 public class NegativeToPositive extends AutoOpMode {
@@ -27,8 +28,9 @@ public class NegativeToPositive extends AutoOpMode {
                         curved(
                                 positions.negativeShootFar.get(),
                                 positions.gardenPickUpStart.get(),
-                                positions.gardenPickUpEnd.get())),
-                Commands.waitMs(250),
+                                positions.gardenPickUpEnd.get())
+                        .with(Constants.foresightConfig.maxPathSpeed.at(0.4))),
+
                 drivetrain.follow(
                         linear(
                                 positions.gardenPickUpEnd.get(),
