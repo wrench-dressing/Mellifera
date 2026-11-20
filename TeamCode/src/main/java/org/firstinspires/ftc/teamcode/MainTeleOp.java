@@ -43,7 +43,7 @@ public class MainTeleOp extends RobotOpMode {
         controller.rightStickButton.onTrue(setAlliance(Alliance.Blue));
 
         Scheduler.schedule(Commands.infinite(() -> {
-            if (Math.abs(distanceFromTargetCell().value - 54.0) < 8.0) {
+            if (Math.abs(distanceFromTargetCell().value - 50.0) < 6.0) {
                 gamepad1.rumble(50);
             } else {
                 gamepad1.stopRumble();
