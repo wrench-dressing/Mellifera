@@ -26,6 +26,10 @@ public class MainTeleOp extends RobotOpMode {
                         () -> distanceFromTargetCell().value
                 )
         );
+        // manual shooting override
+        controller.leftBumper.whileTrue(
+                shooter.manualOverrideShoot(intake)
+        );
 
         controller.east.onTrue(tickler.retract());
         controller.south.onTrue(tickler.deploy());

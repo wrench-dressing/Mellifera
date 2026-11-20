@@ -97,4 +97,10 @@ public class Shooter {
                 .requiring(this)
                 .setInterruptedBehavior(InterruptedBehavior.SUSPEND);
     }
+
+    /// Manual shooting location incase the Limelight cant see the distance from the hive/cells
+    public Command manualOverrideShoot(Intake intake) {
+        return shoot(intake, () -> 50);
+
+    }
 }
