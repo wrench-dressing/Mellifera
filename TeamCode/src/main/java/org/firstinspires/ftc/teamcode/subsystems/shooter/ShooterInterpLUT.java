@@ -7,7 +7,8 @@ public class ShooterInterpLUT {
             .add(24, 1350, 0.15)
             .add(35, 1450, 0.6)
             .add(50, 1500, 0.8)
-            .add(66, 1600, 0.9);
+            .add(66, 1600, 0.9)
+            .add(87, 1750, 0.9);
 
     private final ArrayList<ShooterValueDefinition> defs = new ArrayList<>();
 
