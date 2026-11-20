@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems.drivetrain;
 
+import com.pedropathing.controllers.PIDController;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.ivy.Command;
@@ -16,7 +17,6 @@ import com.pedropathing.paths.Path;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
-import org.firstinspires.ftc.teamcode.utils.ShortestAngle;
 
 import java.util.Optional;
 import java.util.function.DoubleSupplier;
@@ -24,9 +24,13 @@ import java.util.function.Supplier;
 
 public class Drivetrain {
     private final Follower follower;
+    private boolean wasAutotargetingLastTick; // rising edge to reset controller
+    private final PIDController autotargetController;
 
     public Drivetrain(RobotOpMode robot) {
         follower = Constants.create(robot.hardwareMap);
+        wasAutotargetingLastTick = false;
+        autotargetController = new PIDController(0.8, 0, 0.06);
         Scheduler.schedule(Commands.infinite(follower::update));
     }
 
@@ -62,14 +66,20 @@ public class Drivetrain {
         });
     }
 
-    private static final double AUTOTARGET_GAIN = 0.75;
-
     /// Drive
-    public Command drive(DoubleSupplier forwardSupplier, DoubleSupplier strafeSupplier, DoubleSupplier turn, Supplier<Optional<Double>> turnToAngle) {
+    public Command drive(DoubleSupplier forwardSupplier, DoubleSupplier strafeSupplier, DoubleSupplier turn, Supplier<Optional<Double>> turnBySupplier) {
         return Commands.infinite(() -> {
-            double turnPower = turnToAngle.get()
-                    .map(c -> ShortestAngle.betweenRadians(follower.pose().heading(), c) * AUTOTARGET_GAIN)
-                    .orElseGet(turn::getAsDouble);
+            double turnPower = turnBySupplier.get().map(turnBy -> {
+                if (!wasAutotargetingLastTick) {
+                    autotargetController.reset();
+                    wasAutotargetingLastTick = true;
+                }
+
+                return autotargetController.calculate(0, turnBy);
+            }).orElseGet(() -> {
+                wasAutotargetingLastTick = false;
+                return turn.getAsDouble();
+            });
 
             double forward = forwardSupplier.getAsDouble();
             double strafe = strafeSupplier.getAsDouble();

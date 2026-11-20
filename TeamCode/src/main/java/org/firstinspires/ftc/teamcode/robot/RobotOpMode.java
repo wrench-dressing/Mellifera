@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 import org.firstinspires.ftc.teamcode.utils.CommandController;
+import org.firstinspires.ftc.teamcode.utils.ShortestAngle;
 
 import java.util.Optional;
 
@@ -111,8 +112,7 @@ public abstract class RobotOpMode extends LinearOpMode {
                 ));
     }
 
-    /// Approximates the required field-space angle the robot should be at to point at the target cell
-    /// NOT what to turn *by*.
+    /// Approximates the required field-space angle the robot should turn by to point to the target cell
     protected Fallbackable turnAngleToTargetCell() {
         Optional<Vision.SeenCell> cell = vision.visibleCells().stream()
                 .filter(c -> c.cell == getTargetCell())
@@ -121,15 +121,21 @@ public abstract class RobotOpMode extends LinearOpMode {
 
         return cell
                 .map(c -> {
-                    double turnBy = c.tx + (drivetrain.velocity().omega * c.latencySeconds);
-                    return new Fallbackable(drivetrain.pose().heading() - turnBy, false);
+                    double turnBy = -c.tx - (drivetrain.velocity().omega * c.latencySeconds);
+                    return new Fallbackable(turnBy, false);
                 })
                 .orElseGet(() -> {
                     // limelight can't see target cell! use math instead
                     Vector2D robotPosition = drivetrain.pose().toVector2D();
                     Vector2D cellPosition = getTargetCell().cellPosition();
                     double requiredAngle = cellPosition.minus(robotPosition).theta();
-                    return new Fallbackable(requiredAngle, true);
+                    return new Fallbackable(
+                            ShortestAngle.betweenRadians(
+                                    drivetrain.pose().heading(),
+                                    requiredAngle
+                            ),
+                            true
+                    );
                 });
     }
 
