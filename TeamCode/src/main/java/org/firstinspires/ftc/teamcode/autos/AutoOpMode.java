@@ -107,6 +107,9 @@ public abstract class AutoOpMode extends RobotOpMode {
     Path linear(Pose start, Pose end) {
         return Paths.line(start, end).linear(start, end);
     }
+    Path linear(LazyPose start, LazyPose end) {
+        return Paths.line(start.get(), end.get()).linear(start.get(), end.get());
+    }
 
     Path curved(Pose... poses) {
         return Paths.curve(poses).tangent();
