@@ -58,12 +58,13 @@ public class Shooter {
     private void setShooter(double targetVelocity) {
         double command = shooterPid.update(targetVelocity, shooter.getVelocity());
         double compensated = command * 12.7 / batteryVoltageSupplier.getAsDouble();
+        telemetry.addData("Shooter - Target velocity", targetVelocity);
+        telemetry.addData("Shooter - Current Velocity", shooter.getVelocity());
+        telemetry.addData("Shooter - Compensated command", compensated);
         if (Math.abs(previousMotorCommand - compensated) < 0.05) {
             return;
         }
 
-        telemetry.addData("Shooter - Target velocity", targetVelocity);
-        telemetry.addData("Shooter - Current Velocity", shooter.getVelocity());
         shooter.setPower(compensated);
         previousMotorCommand = compensated;
     }
