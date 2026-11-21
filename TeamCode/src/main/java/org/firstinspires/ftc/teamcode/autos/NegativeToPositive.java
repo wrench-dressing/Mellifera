@@ -32,7 +32,7 @@ public class NegativeToPositive extends AutoOpMode {
                         linear(
                                 positions.gardenPickUpEnd.get(),
                                 positions.gardenLookAtGoal.get())),
-                Commands.waitMs(500),
+                Commands.waitMs(750),
                 Commands.instant(() -> didTipFirst = isTargetCellTipped()),
                 Commands.conditional(
                         () -> didTipFirst,
@@ -40,6 +40,18 @@ public class NegativeToPositive extends AutoOpMode {
                         fallbackNegativeShoot()
                 ),
                 // at this point, we are at positive shoot
+                Commands.conditional(
+                        this::isTargetCellTipped,
+                        // then the negative cell didn't tip. give up
+                        drivetrain.follow(linear(positions.positiveShoot, positions.park)),
+                        // otherwise attempt to get the other tip
+                        tipFarCell()
+                )
+        );
+    }
+
+    Command tipFarCell() {
+        return Groups.sequential(
                 shoot(),
                 drivetrain.follow(
                         linear(
@@ -54,23 +66,6 @@ public class NegativeToPositive extends AutoOpMode {
                 shoot(),
                 // if we tipped it the first time, that means we never had to take from the side flower
                 // so we can get it now to have some artifacts for teleop
-                Commands.conditional(
-                        () -> didTipFirst,
-                        Groups.sequential(
-                                drivetrain.follow(
-                                                curved(
-                                                        positions.positiveShoot.get(),
-                                                        positions.park.get(),
-                                                        positions.sideFlowerPickupStart.get()))
-                                        .raceWith(intake.outtake()),
-                                pickUpFromFlower(positions.sideFlowerPickupStart, positions.sideFlowerPickingUp),
-                                drivetrain.follow(
-                                        linear(
-                                                positions.sideFlowerPickupStart.get(),
-                                                positions.park.get()))
-                        ),
-                        Command.NOOP
-                ),
                 drivetrain.follow(
                         linear(
                                 positions.positiveShoot.get(),
