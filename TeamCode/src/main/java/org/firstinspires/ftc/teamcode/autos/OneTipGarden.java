@@ -18,25 +18,23 @@ public class OneTipGarden extends AutoOpMode {
     Command autoRoutine() {
         return Groups.sequential(
                 drivetrain.follow(
-                                linear(
-                                        startPose().get(),
-                                        positions.negativeShootFar.get()))
-                        .with(Commands.waitMs(1000).then(shoot())),
+                        linear(
+                                startPose().get(),
+                                positions.negativeShootFar.get())),
+                Commands.waitMs(800),
+                shoot(),
                 Groups.sequential(
                         drivetrain.follow(
-                                linear(positions.negativeShootFar.get(), positions.gardenPickUpStart.get())
+                                linear(positions.negativeShootFar.get(), positions.sideFlowerPickupStart.get())
                         ),
-                        drivetrain.follow(
-                                linear(positions.gardenPickUpStart.get(), positions.gardenPickUpEnd.get())
-                                        .with(Constants.foresightConfig.maxPathSpeed.at(0.4))
-                        ),
-                        Commands.waitMs(250),
+                        pickUpFromFlower(positions.sideFlowerPickupStart, positions.sideFlowerPickingUp),
                         drivetrain.follow(
                                 linear(
-                                        positions.gardenPickUpEnd.get(),
-                                        positions.gardenLookAtGoal.get())),
-                        Commands.waitMs(500)
-                ).raceWith(intake.run()),
+                                        positions.sideFlowerPickupStart.get(),
+                                        positions.gardenLookAtGoal.get()
+                                )
+                        )
+                ),
                 Commands.conditional(
                         this::isTargetCellTipped,
                         parkFromLookAtGoal(),
@@ -49,11 +47,12 @@ public class OneTipGarden extends AutoOpMode {
                 // shoot from garden
                 shoot(),
                 drivetrain.follow(
-                        linear(positions.gardenLookAtGoal.get(), positions.sideFlowerPickupStart.get())
+                        linear(positions.gardenLookAtGoal.get(), positions.gardenPickUpStart.get())
                 ),
-                pickUpFromFlower(positions.sideFlowerPickupStart, positions.sideFlowerPickingUp),
+                pickUpFromGarden(),
                 drivetrain.follow(
-                        linear(
+                        curved(
+                                positions.gardenPickUpStart.get(),
                                 positions.sideFlowerPickupStart.get(),
                                 positions.park.get()
                         )

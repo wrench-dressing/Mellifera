@@ -57,6 +57,19 @@ public abstract class AutoOpMode extends RobotOpMode {
         ).raceWith(intake.run());
     }
 
+    /// generates a command which picks up from the garden
+    /// the robot should be AT gardenPickupStart when this is executed
+    protected Command pickUpFromGarden() {
+        return Groups.sequential(
+                drivetrain.follow(
+                        linear(positions.gardenPickUpStart.get(), positions.gardenPickUpEnd.get())
+                                .with(Constants.foresightConfig.maxPathSpeed.at(0.4))
+                ),
+                Commands.waitMs(750),
+                drivetrain.follow(linear(positions.gardenPickUpEnd.get(), positions.gardenPickUpStart.get()))
+        ).raceWith(intake.run());
+    }
+
     @Override
     protected void opModeInit() {
         controller.dpadLeft.onTrue(setAlliance(Alliance.Red));
