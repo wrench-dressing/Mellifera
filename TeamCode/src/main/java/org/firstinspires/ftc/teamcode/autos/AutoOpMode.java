@@ -8,6 +8,7 @@ import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.ivy.groups.Groups;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
@@ -15,9 +16,17 @@ import org.firstinspires.ftc.teamcode.subsystems.vision.Vision;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 
+import java.util.Arrays;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public abstract class AutoOpMode extends RobotOpMode {
+    private final ElapsedTime autoTimer = new ElapsedTime();
+
+    protected double timeRemaining() {
+        return 30 - autoTimer.seconds();
+    }
+
     protected PoseFactory poseFactory = PoseFactory.degrees();
     protected Positions positions = new Positions(poseFactory);
 
@@ -49,7 +58,7 @@ public abstract class AutoOpMode extends RobotOpMode {
                 tickler.deploy(),
                 drivetrain.follow(
                         linear(start.get(), thru.get())
-                                .with(Constants.foresightConfig.maxPathSpeed.at(0.7))
+                                .with(Constants.foresightConfig.maxPathSpeed.at(0.9))
                 ),
                 Commands.waitMs(1500),
                 drivetrain.follow(linear(thru.get(), start.get())),
@@ -89,6 +98,7 @@ public abstract class AutoOpMode extends RobotOpMode {
             positions = new Positions(poseFactory);
         }
 
+        autoTimer.reset();
         drivetrain.setPose(startPose().get());
         Scheduler.schedule(autoRoutine());
     }
@@ -98,15 +108,17 @@ public abstract class AutoOpMode extends RobotOpMode {
         telemetry.addData("X", drivetrain.pose().x());
         telemetry.addData("Y", drivetrain.pose().y());
         telemetry.addData("Heading", Math.toDegrees(drivetrain.pose().heading()));
+        telemetry.addData("Target cell tipped", isTargetCellTipped());
     }
 
     Command shoot() {
-        return shooter.feed(intake).raceWith(Commands.waitMs(3000));
+        return shooter.feed(intake).raceWith(Commands.waitMs(2500));
     }
 
     Path linear(Pose start, Pose end) {
         return Paths.line(start, end).linear(start, end);
     }
+
     Path linear(LazyPose start, LazyPose end) {
         return Paths.line(start.get(), end.get()).linear(start.get(), end.get());
     }

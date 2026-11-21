@@ -6,8 +6,8 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 
 public class FlowerTickler {
-    private static final double DOWN_POSITION = 0.1;
-    private static final double UP_POSITION = 0.6;
+    private static final double DOWN_POSITION = 0.15;
+    private static final double UP_POSITION = 0.75;
     private static final double TOLERANCE = 0.1;
     private final Servo tickler;
 

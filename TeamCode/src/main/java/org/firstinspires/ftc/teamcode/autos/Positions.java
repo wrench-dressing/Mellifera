@@ -15,7 +15,7 @@ public class Positions {
     LazyPose positiveShoot = () -> poseFactory.of(58, 124, -90);
 
     LazyPose park = () -> poseFactory.of(12, 96, 0);
-    LazyPose parkTop = () -> poseFactory.of(12, 116, 0);
+    LazyPose parkTop = () -> poseFactory.of(10, 120, 180);
 
     LazyPose gardenPickUpStart = () -> poseFactory.of(32, 10, 180);
     LazyPose gardenPickUpEnd = () -> poseFactory.of(10, 9.5, 175);

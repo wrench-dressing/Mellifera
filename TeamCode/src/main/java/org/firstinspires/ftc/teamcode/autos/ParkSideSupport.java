@@ -1,9 +1,12 @@
 package org.firstinspires.ftc.teamcode.autos;
 
+import com.pedropathing.api.Paths;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.ivy.groups.Groups;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Autonomous(name = "Park Side Support")
 public class ParkSideSupport extends AutoOpMode {
@@ -19,27 +22,50 @@ public class ParkSideSupport extends AutoOpMode {
                         linear(
                                 startPose(),
                                 positions.positiveShoot)),
-                Commands.waitMs(1000),
-                // wait for tm8 to tip. if it takes more than 20 seconds, quit
-                Commands.waitUntil(() -> !isTargetCellTipped()).raceWith(Commands.waitMs(15_000)),
+                Commands.waitMs(800),
+                // wait for tm8 to tip. if it takes more than 10 seconds, quit
+                Commands.waitUntil(() -> !isTargetCellTipped()).raceWith(Commands.waitMs(10_000)),
                 Commands.conditional(
                         this::isTargetCellTipped,
-                        // if its tipped, then tm8 sucks. give up and park
-                        drivetrain.follow(linear(positions.positiveShoot, positions.parkTop)),
-                        // we outtake after shooting to get rid of stray balls
+                        helpOut(),
                         Groups.sequential(
                                 shoot(),
                                 drivetrain.follow(
                                         linear(positions.positiveShoot, positions.farFlowerPickupStart)
-                                ).raceWith(intake.outtake()),
-                                pickUpFromFlower(positions.farFlowerPickupStart, positions.farFlowerPickingUp),
-                                drivetrain.follow(linear(positions.farFlowerPickupStart, positions.positiveShoot)),
-                                Commands.waitMs(800),
-                                shoot(),
-                                drivetrain.follow(
-                                        linear(positions.positiveShoot, positions.parkTop)
                                 ).raceWith(intake.outtake())
                         )
+                ),
+                pickUpFromFlower(positions.farFlowerPickupStart, positions.farFlowerPickingUp),
+                drivetrain.follow(linear(positions.farFlowerPickupStart, positions.positiveShoot)),
+                Commands.waitMs(500),
+                shoot(),
+                drivetrain.follow(
+                        Paths.line(positions.positiveShoot.get(), positions.parkTop.get())
+                                .constant(positions.parkTop.get())
+                                .with(Constants.foresightConfig.maxPathSpeed.at(0.5))
+                ).raceWith(intake.run())
+        );
+    }
+
+    private Command helpOut() {
+        return Groups.sequential(
+                drivetrain.follow(
+                        Paths.curve(
+                                positions.positiveShoot.get(),
+                                positions.throughCenterPositive.get(),
+                                positions.throughCenterNegative.get(),
+                                positions.negativeShootFar.get()
+                        ).linear(positions.positiveShoot.get(), positions.negativeShootFar.get())
+                ),
+                shoot(),
+                drivetrain.follow(
+                        Paths.curve(
+                                positions.negativeShootFar.get(),
+                                positions.throughCenterNegative.get(),
+                                positions.throughCenterPositive.get(),
+                                positions.positiveShoot.get(),
+                                positions.farFlowerPickupStart.get()
+                        ).linear(positions.negativeShootFar.get(), positions.farFlowerPickupStart.get())
                 )
         );
     }
