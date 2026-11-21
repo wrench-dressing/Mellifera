@@ -19,6 +19,7 @@ public class FlowerTickler {
     public Command deploy() {
         return Command.build()
                 .setExecute(() -> tickler.setPosition(0))
+                .setDone(() -> Math.abs(tickler.getPosition() - 0.0) < 0.1)
                 .requiring(this);
     }
 
@@ -26,6 +27,7 @@ public class FlowerTickler {
     public Command retract() {
         return Command.build()
                 .setExecute(() -> tickler.setPosition(0.55))
+                .setDone(() -> Math.abs(tickler.getPosition() - 0.55) < 0.1)
                 .requiring(this);
     }
 }

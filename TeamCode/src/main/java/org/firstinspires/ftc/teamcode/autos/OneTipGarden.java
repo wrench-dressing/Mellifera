@@ -5,6 +5,8 @@ import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.ivy.groups.Groups;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+
 @Autonomous(name = "One Tip (Garden Side)")
 public class OneTipGarden extends AutoOpMode {
     @Override
@@ -26,6 +28,7 @@ public class OneTipGarden extends AutoOpMode {
                         ),
                         drivetrain.follow(
                                 linear(positions.gardenPickUpStart.get(), positions.gardenPickUpEnd.get())
+                                        .with(Constants.foresightConfig.maxPathSpeed.at(0.4))
                         ),
                         Commands.waitMs(250),
                         drivetrain.follow(
@@ -44,21 +47,13 @@ public class OneTipGarden extends AutoOpMode {
     Command fallbackNegativeShoot() {
         return Groups.sequential(
                 // shoot from garden
-                drivetrain.follow(
-                        linear(
-                                positions.gardenLookAtGoal.get(),
-                                positions.negativeShootFar.get())),
                 shoot(),
                 drivetrain.follow(
-                                curved(
-                                        positions.negativeShootFar.get(),
-                                        positions.sideFlowerPickupStart.get(),
-                                        positions.sideFlowerPickingUp.get()))
-                        .then(Commands.waitMs(1000))
-                        .raceWith(intake.run()),
+                        linear(positions.gardenLookAtGoal.get(), positions.sideFlowerPickupStart.get())
+                ),
+                pickUpFromFlower(positions.sideFlowerPickupStart, positions.sideFlowerPickingUp),
                 drivetrain.follow(
-                        curved(
-                                positions.sideFlowerPickingUp.get(),
+                        linear(
                                 positions.sideFlowerPickupStart.get(),
                                 positions.park.get()
                         )

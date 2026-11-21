@@ -51,7 +51,7 @@ public abstract class AutoOpMode extends RobotOpMode {
                         linear(start.get(), thru.get())
                                 .with(Constants.foresightConfig.maxPathSpeed.at(0.4))
                 ),
-                Commands.waitMs(500),
+                Commands.waitMs(1500),
                 drivetrain.follow(linear(thru.get(), start.get())),
                 tickler.retract()
         ).raceWith(intake.run());
