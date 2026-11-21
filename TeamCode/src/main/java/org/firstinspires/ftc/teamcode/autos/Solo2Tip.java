@@ -6,8 +6,8 @@ import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.ivy.groups.Groups;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-@Autonomous(name = "Negative To Positive")
-public class NegativeToPositive extends AutoOpMode {
+@Autonomous(name = "Solo 2-Tip")
+public class Solo2Tip extends AutoOpMode {
     private boolean didTipFirst = false;
 
     @Override
