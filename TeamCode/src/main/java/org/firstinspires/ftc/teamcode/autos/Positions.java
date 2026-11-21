@@ -24,10 +24,10 @@ public class Positions {
     LazyPose sideFlowerPickingUp = () -> poseFactory.of(12, 47, 180);
 
     LazyPose farFlowerPickupStart = () -> poseFactory.of(47, 110, 90);
-    LazyPose farFlowerPickingUp = () -> poseFactory.of(47, 130, 90);
+    LazyPose farFlowerPickingUp = () -> poseFactory.of(47, 128, 90);
 
-    LazyPose throughCenterPositive = () -> poseFactory.of(66, 90, 90);
-    LazyPose throughCenterNegative = () -> poseFactory.of(66, 50, 90);
+    LazyPose throughCenterPositive = () -> poseFactory.of(63, 90, 90);
+    LazyPose throughCenterNegative = () -> poseFactory.of(63, 50, 90);
 
     public Positions(PoseFactory _poseFactory) {
         poseFactory = _poseFactory;

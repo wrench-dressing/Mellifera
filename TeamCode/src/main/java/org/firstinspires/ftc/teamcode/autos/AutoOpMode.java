@@ -49,7 +49,7 @@ public abstract class AutoOpMode extends RobotOpMode {
                 tickler.deploy(),
                 drivetrain.follow(
                         linear(start.get(), thru.get())
-                                .with(Constants.foresightConfig.maxPathSpeed.at(0.4))
+                                .with(Constants.foresightConfig.maxPathSpeed.at(0.7))
                 ),
                 Commands.waitMs(1500),
                 drivetrain.follow(linear(thru.get(), start.get())),
@@ -101,7 +101,7 @@ public abstract class AutoOpMode extends RobotOpMode {
     }
 
     Command shoot() {
-        return shooter.feed(intake).raceWith(Commands.waitMs(4000));
+        return shooter.feed(intake).raceWith(Commands.waitMs(3000));
     }
 
     Path linear(Pose start, Pose end) {

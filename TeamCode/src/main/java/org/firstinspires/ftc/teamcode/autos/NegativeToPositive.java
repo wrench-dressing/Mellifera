@@ -5,7 +5,6 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.commands.Commands;
 import com.pedropathing.ivy.groups.Groups;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Autonomous(name = "Negative To Positive")
 public class NegativeToPositive extends AutoOpMode {
@@ -23,14 +22,12 @@ public class NegativeToPositive extends AutoOpMode {
                         linear(
                                 startPose().get(),
                                 positions.negativeShootFar.get())),
+                Commands.waitMs(800),
                 shoot(),
                 drivetrain.follow(
-                        curved(
-                                positions.negativeShootFar.get(),
-                                positions.gardenPickUpStart.get(),
-                                positions.gardenPickUpEnd.get())
-                        .with(Constants.foresightConfig.maxPathSpeed.at(0.4))),
-
+                        linear(positions.negativeShootFar.get(), positions.gardenPickUpStart.get())
+                ),
+                pickUpFromGarden(),
                 drivetrain.follow(
                         linear(
                                 positions.gardenPickUpEnd.get(),
@@ -45,36 +42,34 @@ public class NegativeToPositive extends AutoOpMode {
                 // at this point, we are at positive shoot
                 shoot(),
                 drivetrain.follow(
-                        curved(
+                        linear(
                                 positions.positiveShoot.get(),
-                                positions.farFlowerPickupStart.get(),
-                                positions.farFlowerPickingUp.get())),
-                Commands.waitMs(1500),
+                                positions.farFlowerPickupStart.get())),
+                pickUpFromFlower(positions.farFlowerPickupStart, positions.farFlowerPickingUp),
                 drivetrain.follow(
-                        curved(
-                                positions.farFlowerPickingUp.get(),
+                        linear(
                                 positions.farFlowerPickupStart.get(),
                                 positions.positiveShoot.get()
-                        ).linear(positions.farFlowerPickingUp.get(), positions.positiveShoot.get())),
+                        )),
                 shoot(),
+                // if we tipped it the first time, that means we never had to take from the side flower
+                // so we can get it now to have some artifacts for teleop
                 Commands.conditional(
                         () -> didTipFirst,
                         Groups.sequential(
                                 drivetrain.follow(
-                                        curved(
-                                                positions.positiveShoot.get(),
-                                                positions.park.get(),
-                                                positions.sideFlowerPickupStart.get(),
-                                                positions.sideFlowerPickingUp.get())),
-                                Commands.waitMs(1500),
+                                                curved(
+                                                        positions.positiveShoot.get(),
+                                                        positions.park.get(),
+                                                        positions.sideFlowerPickupStart.get()))
+                                        .raceWith(intake.outtake()),
+                                pickUpFromFlower(positions.sideFlowerPickupStart, positions.sideFlowerPickingUp),
                                 drivetrain.follow(
-                                        curved(
-                                                positions.sideFlowerPickingUp.get(),
+                                        linear(
                                                 positions.sideFlowerPickupStart.get(),
                                                 positions.park.get()))
                         ),
-                        Commands.instant(() -> {
-                        })
+                        Command.NOOP
                 ),
                 drivetrain.follow(
                         linear(
@@ -85,7 +80,7 @@ public class NegativeToPositive extends AutoOpMode {
 
     Command directlyToPositiveShoot() {
         return drivetrain.follow(
-                Paths.curve(
+                curved(
                         positions.gardenLookAtGoal.get(),
                         positions.negativeShootFar.get(),
                         positions.throughCenterNegative.get(),
@@ -97,25 +92,19 @@ public class NegativeToPositive extends AutoOpMode {
 
     Command fallbackNegativeShoot() {
         return Groups.sequential(
-                // shoot from garden
-                drivetrain.follow(
-                        linear(
-                                positions.gardenLookAtGoal.get(),
-                                positions.negativeShootFar.get())),
+                // shoot from garden look at goal
                 shoot(),
+                // get side flower
                 drivetrain.follow(
-                        curved(
-                                positions.negativeShootFar.get(),
-                                positions.sideFlowerPickupStart.get(),
-                                positions.sideFlowerPickingUp.get())),
-                Commands.waitMs(1500),
+                        linear(positions.gardenLookAtGoal.get(), positions.sideFlowerPickupStart.get())
+                ),
+                pickUpFromFlower(positions.sideFlowerPickupStart, positions.sideFlowerPickingUp),
                 drivetrain.follow(
-                        curved(
-                                positions.sideFlowerPickingUp.get(),
+                        Paths.curve(
                                 positions.sideFlowerPickupStart.get(),
                                 positions.park.get(),
                                 positions.positiveShoot.get()
-                        ).linear(positions.sideFlowerPickingUp.get(), positions.positiveShoot.get()))
+                        ).linear(positions.sideFlowerPickupStart.get(), positions.positiveShoot.get()))
         );
     }
 }
