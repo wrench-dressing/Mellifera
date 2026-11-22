@@ -25,12 +25,11 @@ import java.util.function.Supplier;
 public class Drivetrain {
     private final Follower follower;
     private boolean wasAutotargetingLastTick; // rising edge to reset controller
-    private final PIDController autotargetController;
+    private final PIDController autotargetController = new PIDController(0.6, 0, 0.08);
 
     public Drivetrain(RobotOpMode robot) {
         follower = Constants.create(robot.hardwareMap);
         wasAutotargetingLastTick = false;
-        autotargetController = new PIDController(0.8, 0, 0.06);
         Scheduler.schedule(Commands.infinite(follower::update));
     }
 
