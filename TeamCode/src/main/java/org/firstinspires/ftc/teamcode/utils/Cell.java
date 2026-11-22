@@ -5,10 +5,10 @@ import com.pedropathing.math.Vector2D;
 import java.util.Arrays;
 
 public enum Cell {
-    RedNegative(Vector2D.cartesian(58, 50), new int[]{30, 31, 32, 33}),
-    RedPositive(Vector2D.cartesian(58, 90), new int[]{34, 35, 36, 37}),
-    BluePositive(Vector2D.cartesian(86, 90), new int[]{42, 43, 44, 45}),
-    BlueNegative(Vector2D.cartesian(86, 50), new int[]{38, 39, 40, 41});
+    RedPositive(Vector2D.cartesian(58, 90), new int[]{30, 31, 32, 33}),
+    RedNegative(Vector2D.cartesian(58, 50), new int[]{34, 35, 36, 37}),
+    BlueNegative(Vector2D.cartesian(86, 50), new int[]{38, 39, 40, 41}),
+    BluePositive(Vector2D.cartesian(86, 90), new int[]{42, 43, 44, 45});
 
     private final Vector2D cellPosition;
     private final int[] fiducials;
