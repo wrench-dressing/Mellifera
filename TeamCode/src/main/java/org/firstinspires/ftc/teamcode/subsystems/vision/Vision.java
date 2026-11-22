@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.robot.RobotOpMode;
 import org.firstinspires.ftc.teamcode.utils.Cell;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class Vision {
@@ -31,9 +32,6 @@ public class Vision {
 
         private SeenTag(LLResultTypes.FiducialResult result) {
             cell = Cell.fromFiducialId(result.getFiducialId());
-            if (cell == null) {
-                throw new RuntimeException("saw invalid fiducial id " + result.getFiducialId());
-            }
             fiducialId = result.getFiducialId();
             poseRelativeToBot = result.getTargetPoseRobotSpace();
         }
@@ -111,6 +109,7 @@ public class Vision {
         return result.getFiducialResults()
                 .stream()
                 .map(SeenTag::new)
+                .filter(Objects::nonNull)
                 .collect(Collectors.groupingBy(c -> c.cell))
                 .values()
                 .stream()
