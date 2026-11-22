@@ -90,8 +90,7 @@ public class Drivetrain {
                 strafe *= -1;
             }
 
-            ManualDrive.driveOrHold(
-                    follower,
+            follower.manual(
                     ManualDrive.fieldCentric(
                             forward,
                             strafe,
