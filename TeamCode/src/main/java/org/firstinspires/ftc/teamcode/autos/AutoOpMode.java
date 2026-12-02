@@ -63,7 +63,7 @@ public abstract class AutoOpMode extends RobotOpMode {
                 Commands.waitMs(1500),
                 drivetrain.follow(linear(thru.get(), start.get())),
                 tickler.retract()
-        ).raceWith(intake.run());
+        ).raceWith(intake.run()).raceWith(Commands.waitMs(3000));
     }
 
     /// generates a command which picks up from the garden
